@@ -1,16 +1,15 @@
 # enum-extensions-generator
 
-> Roslyn source generator that gives enums fast ToString, Parse and validation methods without reflection or boxing NuGet package `Trysac.EnumExtensionsGenerator`, namespace `Trysac.EnumExtensionsGenerator`, MIT
-> licensed, .NET >= 10, base class library only.
+> Roslyn incremental source generator that gives enums fast `ToString`, `Parse` and validation methods without reflection or boxing. Namespace `Trysac.EnumExtensionsGenerator`; MIT licensed; targets `net10.0`; depends on `Microsoft.CodeAnalysis.CSharp` 5.0.0. The package is not published; installation is from the repository as an `Analyzer` reference.
 
 ## Docs
 
-- [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
-- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
-- [Testing](docs/TESTING.md): how to run and extend the tests
+- [README](README.md): problem, installation, usage example, public API and limits
+- [Architecture](docs/ARCHITECTURE.md): generator pipeline, generated members and decisions
+- [Testing](docs/TESTING.md): how the in-memory Roslyn tests are run and what they cover
+- [Project](docs/PROJECT.md): objective, scope and out-of-scope
+- [Security](docs/SECURITY.md): threat model and limits
 
 ## Optional
 
 - [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history

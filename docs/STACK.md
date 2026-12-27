@@ -4,22 +4,14 @@
 
 | Tool | Why |
 |---|---|
-| .NET 10 (LTS) + C# 14 | `net10.0`, nullable reference types; the SDK version is pinned in `global.json`. |
-| dotnet CLI + MSBuild | The standard build; shared settings in `Directory.Build.props`, one solution `Library.sln`. |
-| dotnet format | Whitespace, code style (`.editorconfig`) and analyzer fixes; no options to argue about. |
-| .NET analyzers (`latest-recommended`) | Quality, reliability and security rules plus code style in the build, warnings as errors. |
-| xUnit + FsCheck | Example-based and property-based tests. |
-| coverlet | Line coverage of the library; the gate reads its Cobertura report. |
-| NuGet lock files | `packages.lock.json` per project, restored in locked mode: reproducible builds. |
-| Semgrep CE + OSV-Scanner | The factory's own rules; OSV advisories over the lock files. |
-| gitleaks | Secret scanning locally and in CI. |
-| GitHub Actions + Dependabot | Thin CI wrapper over the local gates; weekly dependency updates. |
+| .NET 10 (LTS) + C# 14 | The generator project targets `net10.0` with nullable reference types enabled. |
+| Microsoft.CodeAnalysis.CSharp 5.0.0 | Roslyn APIs for the incremental generator (`IIncrementalGenerator`, `ForAttributeWithMetadataName`, `RegisterPostInitializationOutput`, `RegisterSourceOutput`); dependency range `>=5.0,<5.1`. |
+| dotnet CLI + MSBuild | Builds `Library.sln` and runs the test project. |
+| xUnit | Example-based tests in `tests/EnumExtensionsGeneratorTests.cs`. |
+| FsCheck / FsCheck.Xunit | Property tests, including the `[Flags]` combination check against `Enum.ToString`. |
 
 ## Discarded
 
 | Tool | Why not |
 |---|---|
-| `AnalysisMode` All | Hundreds of style-only rules that fight generated code; `latest-recommended` keeps the rules that find bugs. |
-| StyleCop.Analyzers | `dotnet format` and `.editorconfig` cover layout without another package. |
-| Central package management | One library and one test project; each project lists its own packages. |
-| Shell scripts for gates | Not portable to Windows; the gates are a C# program in `scripts/Check/`. |
+| None recorded | The specification and the code do not record discarded alternatives. |
