@@ -1,0 +1,24 @@
+<!-- Factory-owned file: agents must not edit it. Dependencies are added by the factory
+     (its scripts/AddDependency tool) at exact versions; shared settings live in
+     Directory.Build.props. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Trysac.EnumExtensionsGenerator</AssemblyName>
+    <RootNamespace>Trysac.EnumExtensionsGenerator</RootNamespace>
+    <PackageId>Trysac.EnumExtensionsGenerator</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Roslyn source generator that gives enums fast ToString, Parse and validation methods without reflection or boxing</Description>
+    <Authors>Miguel Gomez</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Trysac/u707-enum-extensions-generator</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Trysac/u707-enum-extensions-generator</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
