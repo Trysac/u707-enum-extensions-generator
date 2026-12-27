@@ -3,34 +3,22 @@
 ## Running
 
 ```sh
-dotnet test Library.sln                # xUnit and FsCheck tests
-dotnet run --project scripts/Check --  # every gate, as CI and the factory run it
+dotnet test Library.sln
 ```
+
+The test project is `tests/Library.Tests.csproj`; the tests live in `tests/EnumExtensionsGeneratorTests.cs` in namespace `Trysac.EnumExtensionsGenerator.Tests`.
 
 ## Policy
 
-- Line coverage of the library (measured by coverlet) must stay at or above 80 %; the gate fails
-  below it. Files that a source generator writes (`*.g.cs`, `*.generated.cs`) do not count.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`Assert.Throws`) and their messages.
-- Property tests (FsCheck `[Property]`) state invariants such as idempotence or round trips.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
+- Tests run the real Roslyn compiler in memory: they compile source containing `[EnumExtensions]` enums and inspect the generated source and behaviour.
+- The suite uses xUnit for example tests and FsCheck for property tests, such as comparing `[Flags]` `ToStringFast` output with `Enum.ToString` over all combinations of four flags.
+- Tests use no network and no remote service.
+- The in-memory compiler tests cover undefined values, duplicate enum values, all underlying types from `byte` to `ulong`, `[EnumMember(Value = "...")]` with `useMemberValue`, diagnostic `ENX001` for inaccessible enums, absence of `System.Reflection` and `Enum.Parse` in generated text, and incremental caching when an unrelated file changes.
 
 ## Tiers
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `[Trait("Category", "conformance")]`; the tests gate filters the trait out
-  (`Category!=conformance`) unless `scripts/Check` runs with `FABRICA_CI=1`, while the lint gate
-  always compiles it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools
-  are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests return early with a clear message when their tool is
-  missing.
+The repository contains a single test project and one test file; there is no trait-based tier split or conformance tier in the sources present.
 
 ## Layout
 
-Tests live in `tests/` in the namespace `Trysac.EnumExtensionsGenerator.Tests`, one `*Tests.cs` class per
-area. Fixtures and golden files go in `tests/fixtures/` and are copied next to the test assembly
-(read them from `AppContext.BaseDirectory`).
+All tests are in `tests/EnumExtensionsGeneratorTests.cs`; the test project references `src/Library.csproj` and the Roslyn packages needed to run the compiler in memory.

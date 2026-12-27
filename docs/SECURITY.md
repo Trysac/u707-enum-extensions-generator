@@ -1,27 +1,17 @@
-# Security notes
+# Security
 
-## Threat model
+This is a build-time developer tool: the generator reads source code passed to the Roslyn compiler and emits C# source. The generated methods compare strings with `StringComparison.Ordinal` or `StringComparison.OrdinalIgnoreCase` and perform bitwise operations on enum values; they contain no `System.Reflection` and no `Enum.Parse`.
 
-`Trysac.EnumExtensionsGenerator` is a pure library without I/O. The main risks are:
+## Defended
 
-- **Supply chain**: a compromised NuGet package, SDK or CI action. Mitigation: base class library
-  only, every package pinned to an exact version with a committed `packages.lock.json` restored in
-  locked mode, `dotnet list package --vulnerable` (the NuGet advisory database) and OSV-Scanner over
-  the lock files in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions, the SDK pinned in `global.json`.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS validation.
-  Mitigation: the .NET analyzers (`latest-recommended`, including the security rules) and nullable
-  warnings as errors, and the factory's Semgrep rules (`.semgrep/factory-rules.yml`, `nosemgrep`
-  ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `BinaryFormatter`;
-  never start a shell with untrusted data.
+- Generated code does not use reflection or `Enum.Parse`, avoiding run-time metadata lookup and matching AOT requirements.
+- Parse methods validate against the declared enum names and return `false` from `TryParseFast` for `null` or non-matching input; `ParseFast` throws `ArgumentException` with the message `'{text}' is not a value of <EnumName>`.
+- Inaccessible (private or protected) enums are rejected at generation time with diagnostic `ENX001`, and no extension class is emitted.
+- The generator does not read files, open network connections, or log or store secret material.
 
-## Publishing
+## Not defended
 
-Releases are git tags; publishing to nuget.org needs an account and an API key, which are never
-stored in the repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+- The generated methods are not an input-sanitisation layer: they accept any string and only check exact (or case-insensitive) equality with declared names or `[EnumMember]` values.
+- The generator analyses whatever source the compiler gives it; it does not sandbox or restrict the code it processes.
+- Only public or internal enums are supported; enums in other assemblies and JSON/localisation concerns are outside this component.
+- Visual Studio's generator host and NuGet packaging under `analyzers/dotnet/cs` are not covered; execution is via an `Analyzer` item during `dotnet build`.

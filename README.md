@@ -1,49 +1,74 @@
-# enum-extensions-generator
+# Trysac.EnumExtensionsGenerator
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u707-enum-extensions-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u707-enum-extensions-generator/actions/workflows/ci.yml)
+`Enum.ToString` and `Enum.Parse` read metadata at run time, and a cast accepts any number. This Roslyn incremental source generator writes switch expressions and explicit comparisons for every enum marked with `[EnumExtensions]`, so string, parse and validation calls avoid reflection and `Enum.Parse` and are safe for Native AOT.
 
-Roslyn source generator that gives enums fast ToString, Parse and validation methods without reflection or boxing
+## Installation
 
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
-
-## Install
-
-NuGet package `Trysac.EnumExtensionsGenerator`. Until it is published to nuget.org, build it from a release
-tag with `dotnet pack src/Library.csproj`, then reference the package:
+The package is not published. Install from the repository by adding the built generator DLL as an `Analyzer` item, so it runs during `dotnet build`:
 
 ```xml
-<PackageReference Include="Trysac.EnumExtensionsGenerator" Version="0.1.0" />
+<ItemGroup>
+  <Analyzer Include="../path/to/Trysac.EnumExtensionsGenerator.dll" />
+</ItemGroup>
 ```
 
-Requires .NET 10 or newer. No dependencies outside the base class library.
+Or reference the project directly as an analyzer:
+
+```xml
+<ProjectReference Include="../path/to/src/Library.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+```
+
+Visual Studio's own generator host and packaging under `analyzers/dotnet/cs` are not covered. The tests drive the real Roslyn compiler in memory.
 
 ## Usage
+
+Mark an enum with `[EnumExtensions]`; the generator adds the attribute and, for each marked enum, a static class named `<EnumName>Extensions` in the enum's namespace.
 
 ```csharp
 using Trysac.EnumExtensionsGenerator;
 
-// Normalize trims surrounding whitespace and lower-cases the text.
-var name = Text.Normalize("  Hello World "); // "hello world"
+var name = Color.Red.ToStringFast(); // "Red"
+var defined = Color.Green.IsDefinedFast(); // true
+if (ColorExtensions.TryParseFast("red", ignoreCase: true, out var parsed))
+    System.Console.WriteLine(parsed); // Red
 
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.Normalize("   "); // throws BlankInputException ("input is blank")
+[EnumExtensions]
+public enum Color { Red, Green }
 ```
 
-## Documentation
+Top-level statements must precede type declarations in the same file, so the enum is declared last. In a regular file, move the enum to its own file or wrap the statements in a method.
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+## Public API
+
+The generator is `Trysac.EnumExtensionsGenerator.EnumExtensionsGenerator` (`IIncrementalGenerator`), and the post-initialization output adds `Trysac.EnumExtensionsGenerator.EnumExtensionsAttribute` (targets `Enum`, `Inherited = false`, `AllowMultiple = false`).
+
+For an enum `T`, `<T>Extensions` contains:
+
+- `string ToStringFast(this T value, bool useMemberValue = false)` — switch over declared values; returns `((underlyingType)value).ToString()` for undefined values, so `(Color)9` gives `"9"`. `[Flags]` enums decompose combinations in descending flag order, matching `Enum.ToString` output such as `Read, Write`.
+- `bool IsDefinedFast(this T value)` — switch over declared values; `false` for undefined values.
+- `bool TryParseFast(this string? text, out T result)`, `(this string? text, bool ignoreCase, out T result)` and `(this string? text, bool ignoreCase, bool useMemberValue, out T result)` — explicit `string.Equals` checks; null input returns `false` with `default`.
+- `T ParseFast(this string? text, bool ignoreCase = false, bool useMemberValue = false)` — calls `TryParseFast` and throws `ArgumentException` with the message `'{text}' is not a value of <EnumName>` on failure.
+- `IReadOnlyList<string> Names { get; }` and `IReadOnlyList<T> Values { get; }`.
+
+`[EnumMember(Value = "...")]` is honoured only when `useMemberValue` is `true`, for both `ToStringFast` and the parse methods. All enum underlying types from `byte` to `ulong` are supported. When two names share a value, the first declared name is the text returned; `Enum.ToString` makes the same first-declared choice.
+
+A private, protected or otherwise inaccessible enum produces diagnostic `ENX001` (`Enum '{0}' must be public or internal to generate extensions`) and no generated class.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+```sh
+dotnet build Library.sln
+dotnet test Library.sln
+```
 
-## License
+The test project is `tests/Library.Tests.csproj` with `tests/EnumExtensionsGeneratorTests.cs`; it uses xUnit and FsCheck and runs the Roslyn compiler in memory without network access.
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+### Conformance suite
+
+The conformance suite was not run for this release. No external public suite is used: `ci/conformance-setup.sh` is intentionally empty, and no tests carry `[Trait("Category","conformance")]`, so there is no conformance tier to execute. No checksum is recorded because nothing was run.
+
+## Design notes
+
+The generator uses `ForAttributeWithMetadataName` for the enum pipeline and `RegisterPostInitializationOutput` for the attribute source. Generated code contains no `System.Reflection` and no `Enum.Parse`, and uses only the enum's underlying type and string comparisons.
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the threat model.
