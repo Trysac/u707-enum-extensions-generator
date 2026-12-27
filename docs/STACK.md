@@ -14,4 +14,4 @@
 
 | Tool | Why not |
 |---|---|
-| None recorded | The specification and the code do not record discarded alternatives. |
+| None recorded | No discarded alternatives are recorded for this project. |
